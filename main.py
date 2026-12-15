@@ -1,12 +1,24 @@
 import requests, argparse
+from pathlib import Path
 #[TODO] config file w/ channels that you can change (w/ commands)
 #[TODO] user login to update channels
+
+"""
+i check for a config file at the location, 
+and if an add command is written it creates one for you
+"""
+
+
+if Path("~/.config/lurker/config.txt").is_file():
+    confile = True;
+
+
 
 parser = argparse.ArgumentParser(description="fetch twitch live status")
 
 parser.add_argument("channelname", help="twitch channel name", nargs='*')
 parser.add_argument("--file", help="reads twitch names from file")
-
+#add config editors
 
 
 args = parser.parse_args()
@@ -19,6 +31,10 @@ if args.file:
             channels.append(line)
 
 for arg in args.channelname:
+    if len(args.channelname) == 0 and confile:
+        with open("~/.config/lurker/config.txt", "r") as file:
+            for line in file:
+                channels.append(line)
     channels.append(arg)
 
 
