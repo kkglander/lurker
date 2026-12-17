@@ -1,0 +1,5 @@
+"A plan is a list of things that don't happen"
+
+-caching of streamer id's so that i don't need to be looking them up all the time
+-caching of auth token obviously
+-i want this to be simple to use so while you can look at all followed streams i'd like there be a way to configure it 
