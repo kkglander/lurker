@@ -24,7 +24,7 @@ def main(data):
         print(fmt(r))
 
 client_id = "mhvo79lk8hqzyb3h8o09q9xu9vb5xi"
-access_token = "k79ezumg8etklgxu921ucbmnvh8sky"
+access_token = ""
 
 response = requests.get("https://api.twitch.tv/helix/streams/followed",
                         headers={

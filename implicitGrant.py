@@ -2,17 +2,7 @@ import threading
 from urllib.parse import parse_qs
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-"""
-heres what needs to happen:
-1. I give the user my link that has the correct params
-2. I spin up the server on localhost:3030/catch and /token
-    -catch being a webpage that takes the link and then repackages it and POST's it to /token
-    -token will already be listening waiting for the access_token
-3. Once I have the access token from /token I'm all good
 
-
-think about doing a state string for safety and shit
-"""
 
 PAGE_HTML = """
 <!DOCTYPE html>
