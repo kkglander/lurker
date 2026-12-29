@@ -1,7 +1,7 @@
 import json, requests, sys
 
 def main(data):
-    streams = data.get("data", [])
+    streams = data.get(data, [])
  
     rows = []
     for s in streams:
@@ -28,8 +28,8 @@ access_token = "k79ezumg8etklgxu921ucbmnvh8sky"
 
 response = requests.get("https://api.twitch.tv/helix/streams/followed",
                         headers={
-                            "Authorization" : f"Bearer {access_token}",
-                            "Client-Id" : client_id,
+                            "authorization" : f"bearer {access_token}",
+                            "client-id" : client_id,
                         },
                         params={
                             "user_id" : "263667712"

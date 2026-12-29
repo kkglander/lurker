@@ -1,14 +1,60 @@
-import requests
+import requests, threading
+from pathlib import Path
+from urllib.parse import parse_qs
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
+
+PAGE_HTML = """
+<!DOCTYPE html>
+<html>
+    <script> 
+    const fragments = window.location.hash;
+    const response = fetch("http://localhost:3000/token", {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: fragments
+    });
+    console.log("complete?");
+    </script>
+    <body>validation complete you may return to your terminal.</body>
+</html>
+"""
+
+class Serv(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/catch"):
+            self.send_response(200)
+            self.send_header("Content-type", "text/html")
+            self.end_headers()
+
+            self.wfile.write(PAGE_HTML.encode("utf-8"))
+            return
+
+    def do_POST(self):
+        if self.path.startswith("/token"):
+            content_length = int(self.headers.get('Content-Length', 0))
+            post_body = self.rfile.read(content_length).decode('utf-8')
+            print(f"Payload: {post_body}")
+
+            self.server.recieved_data = post_body
+
+            self.send_response(200)
+
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+
+ 
 class Lurker:
     FIELDS = [("user_name", "STREAMER"), ("game_name", "GAME"),
           ("viewer_count", "VIEWERS"), ("language", "LANG"), ("title", "TITLE")]
     MAX_TITLE = 50
     CLIENT_ID = "mhvo79lk8hqzyb3h8o09q9xu9vb5xi"
-    ACCESS_TOKEN = "k79ezumg8etklgxu921ucbmnvh8sky"
+
+    def __init__(self):
+        with open("token.txt", "r") as file:
+            self.access_token = file.read()
 
     
-    def imp_grant():
+    def __imp_grant(self):
         client_id = "mhvo79lk8hqzyb3h8o09q9xu9vb5xi"
         redirect_uri = "http://localhost:3000/catch"
         scope = "user:read:follows"
@@ -16,6 +62,52 @@ class Lurker:
         link = f"https://id.twitch.tv/oauth2/authorize?{params}"
         
         print(f"visit this link to login:\n\n{link}")
+
+    def __get_token(self):
+        serv = HTTPServer(("localhost", 3000), Serv)
+        
+        try:
+            serv.serve_forever()
+        finally:
+            serv.server_close()
+        
+        fragments = parse_qs(serv.recieved_data[1:])
+        return fragments.get("access_token")[0] 
+
+    def implicit_grant_flow(self):
+        self.__imp_grant()
+        token = self.__get_token()
+
+        if token:
+            self.access_token = token
+            with open("token.txt", "w") as file:
+                file.write(token)
+
+            return True
+
+        else:
+            return False
+
+
+    def __validate(self):
+        token = ""
+        with open("token.txt", "r") as file:
+            token = file.read()
+
+        if token == "":
+            return False
+        else:
+            response = requests.get("https://id.twitch.tv/oauth2/validate",
+                        headers={
+                        "Authorization" : f"Bearer {token}"
+                        }
+                        )
+            return response.json()
+
+
+    def __get_status(self, data):
+        return data.get("status")
+
 
     def print_streams(self, data):
         streams = data.get("data", [])
@@ -44,19 +136,21 @@ class Lurker:
         
         response = requests.get("https://api.twitch.tv/helix/streams/followed",
                                 headers={
-                                    "authorization" : f"Bearer {Lurker.ACCESS_TOKEN}",
+                                    "authorization" : f"Bearer {self.access_token}",
                                     "client-id" : Lurker.CLIENT_ID,
                                 },
                                 params={
                                     "user_id" : "263667712"
                                 },
                                 )
+        if self.__get_status(response.json()) == 401:
+            self.implicit_grant_flow()
         return response.json()
 
     def get_user_from_login(self, login):
         response = requests.get("https://api.twitch.tv/helix/users",
                                 headers={
-                                    "authorization" : f"Bearer {Lurker.ACCESS_TOKEN}",
+                                    "authorization" : f"Bearer {self.access_token}",
                                     "client-id" : Lurker.CLIENT_ID,
                                 },
                                 params={
@@ -70,13 +164,15 @@ class Lurker:
     def get_streams(self, ids):
         response = requests.get("https://api.twitch.tv/helix/streams",
                                 headers={
-                                    "authorization" : f"Bearer {Lurker.ACCESS_TOKEN}",
+                                    "authorization" : f"Bearer {self.access_token}",
                                     "client-id" : Lurker.CLIENT_ID,
                                 },
                                 params={
                                     "user_login" : ids
                                 },
                                 )
+        if self.__get_status(response.json()) == 401:
+            self.implicit_grant_flow()
         return response.json()
 
 
